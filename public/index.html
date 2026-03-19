@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>QUANTUM | MK-2090</title>
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Dependencies -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js"
+        crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"
+        crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js"
+        crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <script src="/socket.io/socket.io.js"></script>
+</head>
+
+<body>
+
+    <!-- VIDEO & CANVAS -->
+    <div class="bg-layer">
+        <div class="cyber-grid"></div>
+    </div>
+
+    <!-- DASHBOARD LAYER (Hidden by default) -->
+    <div id="dashboard-layer" class="hidden"
+        style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2000; background: url('https://w.wallhaven.cc/full/85/wallhaven-85918y.jpg') no-repeat center center/cover;">
+        <div style="position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7);"></div>
+
+        <div
+            style="position:relative; z-index:2; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+            <h1
+                style="font-family:'Orbitron'; font-size:4em; color:var(--neon-cyan); text-shadow:0 0 20px var(--neon-cyan);">
+                QUANTUM MAINFRAME</h1>
+            <div style="font-family:'Rajdhani'; font-size:1.5em; color:white;">SYSTEM ONLINE | READY FOR COMMAND</div>
+
+            <!-- AI Response Area on Dashboard -->
+            <div id="dash-transcript"
+                style="font-family:'Orbitron'; color:var(--neon-pink); font-size:1.2em; margin: 20px 0; max-width: 80%; text-align: center; min-height: 50px;">
+                AWAITING INPUT...
+            </div>
+
+            <br><br>
+
+            <!-- Re-add Input Box Here for convenience in dashboard mode -->
+            <div style="display:flex; gap:10px; align-items: center;">
+                <!-- Mic Visualizer -->
+                <div id="mic-indicator" class="mic-icon">
+                    <svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor">
+                        <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.66 9 5v6c0 1.66 1.34 3 3 3z" />
+                        <path
+                            d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z" />
+                    </svg>
+                </div>
+
+                <input type="text" id="dash-input" placeholder="COMMAND..."
+                    style="background: rgba(0,0,0,0.5); border: 1px solid var(--neon-cyan); color: var(--neon-cyan); padding: 15px; font-family: 'Rajdhani'; width: 400px; font-size: 1.2em;">
+                <button class="cyber-btn" onclick="sendManualCommand('dash-input')">RUN</button>
+            </div>
+        </div>
+    </div>
+    <video id="input_video" playsinline></video>
+    <canvas id="output_canvas"></canvas>
+
+    <!-- UI LAYER -->
+    <div id="hud-interface" class="hidden">
+
+        <!-- Header -->
+        <div class="holo-panel top-bar">
+            <div class="system-title">QUANTUM <span style="font-size:0.5em; opacity:0.7">MK-2090</span></div>
+            <div id="security-status" class="status-lock">LOCKED</div>
+            <div class="time-display" id="clock">00:00:00</div>
+        </div>
+
+        <!-- Left Biometrics -->
+        <div class="holo-panel side-panel left">
+            <h3 style="border-bottom: 2px solid var(--neon-cyan)">BIOMETRICS</h3>
+            <div class="stat-row"><span>FACE ID</span><span id="face-stat">SCANNING</span></div>
+            <div class="stat-row"><span>HAND PRINT</span><span id="hand-stat">WAITING</span></div>
+            <div class="stat-row"><span>PULSE</span><span>--</span></div>
+            <br>
+            <div style="font-size: 0.8em; color: rgba(255,255,255,0.7)">
+                > Protocol 89 active<br>
+                > Neural Net: ONLINE
+            </div>
+        </div>
+
+        <!-- Right System -->
+        <div class="holo-panel side-panel right">
+            <h3 style="border-bottom: 2px solid var(--neon-pink)">SYSTEMS</h3>
+            <div class="stat-row"><span>CPU</span><span>OK</span></div>
+            <div class="stat-row"><span>MEMORY</span><span>OPTIMAL</span></div>
+            <div class="stat-row"><span>AI MODEL</span><span>GPT-OSS</span></div>
+            <br>
+            <div id="action-log" style="font-size: 0.8em; color: rgba(255,100,255,0.7)">
+                [SYSTEM READY]
+            </div>
+        </div>
+
+        <!-- Center Reticle -->
+        <div class="reticle-container">
+            <div class="ring-outer"></div>
+            <div class="ring-mid"></div>
+            <div class="ring-inner"></div>
+        </div>
+
+        <!-- Bottom Transcript -->
+        <div class="transcript-console">
+            <div id="transcript-text">INITIALIZING...</div>
+        </div>
+
+        <!-- Manual Input -->
+        <div class="manual-input"
+            style="position: absolute; bottom: 20px; right: 20px; display: flex; gap: 10px; flex-direction: column; align-items: flex-end;">
+            <div style="font-size: 0.7em; color: var(--neon-cyan); opacity: 0.5;">Made by 6ygf | Paradox</div>
+            <div style="display:flex; gap:10px">
+                <input type="text" id="cmd-input" placeholder="ENTER COMMAND / URL..."
+                    style="background: rgba(0,0,0,0.5); border: 1px solid var(--neon-cyan); color: var(--neon-cyan); padding: 10px; font-family: 'Rajdhani'; width: 250px;">
+                <button class="cyber-btn" style="font-size: 1em; padding: 10px 20px;"
+                    onclick="sendManualCommand()">EXECUTE</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- START OVERLAY -->
+    <div id="start-screen">
+        <button class="cyber-btn" onclick="startSystem()">INITIALIZE SYSTEM</button>
+    </div>
+
+    <script src="sfx.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
