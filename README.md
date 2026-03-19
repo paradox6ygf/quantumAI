@@ -50,7 +50,7 @@ When it spins up, your browser will open to a "Locked" screen.
 
 Got a cool idea or found a bug? Drop a line. Let's make this even crazier.
 
-- **Discord Community:** [Support Server](https://discord.gg/xmK5AeeCCb)
+- **Discord Community:** [Support Server](https://discord.gg/fe35kQGtYF)
 
 ---
 
